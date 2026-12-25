@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>信貸配息模擬器</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --bg: #edf1ef;
+        --surface: #ffffff;
+        --surface-2: #f4f7f5;
+        --ink: #15211e;
+        --muted: #5a6d67;
+        --line: #d5dedb;
+        --accent: #0b7261;
+        --accent-ink: #ffffff;
+        --accent-soft: #e0efec;
+        --warn: #a85b12;
+        --warn-soft: #f8ecdd;
+        --danger: #b3372f;
+        --danger-soft: #f9e6e4;
+        --good: #0b7261;
+        --chart-loan: #b3372f;
+        --chart-cash: #a85b12;
+        --shadow: 0 1px 2px rgba(21, 33, 30, .06), 0 8px 24px rgba(21, 33, 30, .05);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0c1311;
+          --surface: #16201d;
+          --surface-2: #1b2724;
+          --ink: #e9f1ee;
+          --muted: #9db3ac;
+          --line: #2b3a36;
+          --accent: #2cb59c;
+          --accent-ink: #06231d;
+          --accent-soft: #173a33;
+          --warn: #e0a458;
+          --warn-soft: #3a2c17;
+          --danger: #e07a72;
+          --danger-soft: #3c201d;
+          --good: #2cb59c;
+          --chart-loan: #e07a72;
+          --chart-cash: #e0a458;
+          --shadow: none;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+        line-height: 1.6;
+      }
+      .wrap { max-width: 1140px; margin: 0 auto; padding: 20px 16px 48px; }
+
+      header.intro { padding: 14px 2px 6px; }
+      header.intro h1 {
+        font-family: "Noto Serif TC", "Noto Sans TC", serif;
+        font-size: clamp(1.7rem, 5vw, 2.5rem);
+        font-weight: 900;
+        margin: 0 0 8px;
+        letter-spacing: .01em;
+      }
+      header.intro p.lede { margin: 0; color: var(--muted); font-size: 1rem; max-width: 48em; }
+      header.intro p.lede strong { color: var(--ink); }
+      .assump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+      .assump span {
+        font-size: .8rem; color: var(--muted);
+        border: 1px solid var(--line); border-radius: 999px;
+        padding: 4px 11px; background: var(--surface);
+      }
+
+      .grid-main { display: grid; grid-template-columns: 380px 1fr; gap: 18px; margin-top: 20px; align-items: start; }
+      @media (max-width: 900px) { .grid-main { grid-template-columns: 1fr; } }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        box-shadow: var(--shadow);
+        padding: 20px;
+      }
+      .card h2 { font-size: 1.05rem; font-weight: 900; margin: 0 0 4px; }
+      .card .sub { color: var(--muted); font-size: .85rem; margin: 0 0 14px; }
+
+      .ctl { padding: 13px 0; border-top: 1px dashed var(--line); }
+      .ctl:first-of-type { border-top: none; padding-top: 2px; }
+      .ctl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+      .ctl-head label { font-weight: 700; font-size: .93rem; }
+      .ctl-head .val { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+      .ctl-head input[type="number"] {
+        width: 84px; text-align: right; font: inherit; font-weight: 700;
+        border: 1px solid var(--line); border-radius: 9px; padding: 4px 8px;
+        background: var(--surface-2); color: var(--ink);
+      }
+      .ctl-head .unit { color: var(--muted); font-size: .85rem; }
+      .ctl .hint { font-size: .78rem; color: var(--muted); margin-top: 4px; }
+      input[type="range"] { width: 100%; accent-color: var(--accent); height: 2.25rem; cursor: pointer; }
+      .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+      .presets button {
+        font: inherit; font-size: .85rem; font-weight: 700;
+        border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+        border-radius: 999px; padding: 6px 14px; cursor: pointer; min-height: 2.25rem;
+      }
+      .presets button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .slider-scale { display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); margin-top: -2px; }
+      .res-live {
+        margin-top: 10px; background: var(--accent-soft); border-radius: 12px;
+        padding: 11px 13px; font-size: .9rem; line-height: 1.65; font-variant-numeric: tabular-nums;
+      }
+      .res-live strong { font-weight: 900; }
+      .res-live.bad { background: var(--danger-soft); }
+      .table-note { font-size: .82rem; color: var(--muted); margin: 10px 0 0; }
+      td .year-btn {
+        font: inherit; font-weight: 900; color: var(--accent); background: none; border: none;
+        padding: 2px 0; cursor: pointer; text-align: left; min-height: 2.25rem;
+      }
+      tr.mark td .year-btn { color: var(--ink); }
+
+      .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+      @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+      .kpi { background: var(--surface-2); border: 1px solid var(--line); border-radius: 13px; padding: 13px 14px; }
+      .kpi .k-label { font-size: .8rem; color: var(--muted); font-weight: 500; }
+      .kpi .k-value { font-size: 1.32rem; font-weight: 900; line-height: 1.3; margin-top: 2px; font-variant-numeric: tabular-nums; }
+      .kpi .k-note { font-size: .76rem; color: var(--muted); margin-top: 2px; }
+      .kpi.hero { background: var(--accent-soft); border-color: var(--accent); grid-column: span 2; }
+      .kpi.hero .k-value { font-size: 1.7rem; color: var(--accent); }
+      .neg { color: var(--danger) !important; }
+      .pos { color: var(--good) !important; }
+
+      .cfbar { margin-top: 16px; }
+      .cfbar .row { display: grid; grid-template-columns: 104px 1fr 108px; gap: 10px; align-items: center; margin-top: 8px; font-size: .88rem; }
+      .cfbar .row .amt { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .bar-track { height: 16px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+      .bar-fill { height: 100%; }
+      .bar-fill.div { background: var(--accent); }
+      .bar-fill.pay { background: var(--chart-loan); }
+
+      .verdict { margin-top: 16px; border-radius: 12px; padding: 13px 15px; font-size: .92rem; }
+      .verdict.warn { background: var(--warn-soft); }
+      .verdict.good { background: var(--accent-soft); }
+      .verdict.bad { background: var(--danger-soft); }
+      .verdict strong { font-weight: 900; }
+
+      section.block { margin-top: 18px; }
+      .formula {
+        background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px;
+        padding: 13px 15px; font-size: .9rem; margin-top: 12px;
+      }
+      .formula .f-row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-variant-numeric: tabular-nums; }
+      .formula .f-row span:last-child { font-weight: 700; white-space: nowrap; text-align: right; }
+
+      .chart-wrap { width: 100%; }
+      svg.chart { width: 100%; height: auto; display: block; }
+      /* Chart nodes are built in JS via createElementNS with explicit hex
+         stroke/fill attributes (see drawChart). Do not move chart paint into
+         CSS classes or var(--…) here: on the user's mobile browser the whole
+         SVG rendered blank that way, axis text and grid included. */
+      .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: .83rem; color: var(--muted); margin-top: 8px; }
+      .legend i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+
+      .refi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 6px; }
+      @media (max-width: 800px) { .refi-grid { grid-template-columns: repeat(2, 1fr); } }
+      .refi-note { margin-top: 14px; font-size: .92rem; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 13px 15px; }
+
+      table { width: 100%; border-collapse: collapse; font-size: .88rem; font-variant-numeric: tabular-nums; }
+      th, td { padding: 9px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+      th { color: var(--muted); font-weight: 700; font-size: .8rem; background: var(--surface-2); }
+      th:first-child, td:first-child { text-align: left; }
+      tr.mark td { background: var(--accent-soft); font-weight: 700; }
+      tr td.negcell { color: var(--danger); }
+      tr.deduct td:first-child { font-weight: 700; }
+      @media (max-width: 760px) {
+        table, tbody, tr, td { display: block; width: 100%; }
+        thead { display: none; }
+        tr { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; padding: 8px 12px; background: var(--surface); }
+        tr.mark td { background: transparent; }
+        tr.mark { background: var(--accent-soft); }
+        td { border-bottom: none; padding: 4px 0; display: flex; justify-content: space-between; gap: 14px; white-space: normal; }
+        td::before { content: attr(data-label); color: var(--muted); font-size: .82rem; text-align: left; }
+        td:first-child { font-weight: 900; font-size: 1rem; }
+        td:first-child::before { content: ""; }
+      }
+
+      footer.notes { margin-top: 22px; color: var(--muted); font-size: .84rem; }
+      footer.notes h2 { color: var(--ink); font-size: .95rem; margin: 0 0 6px; }
+      footer.notes ul { margin: 0; padding-left: 1.3em; }
+      footer.notes li { margin: 3px 0; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="intro">
+        <h1>信貸配息模擬器</h1>
+        <p class="lede">借一筆信貸全額買進高配息標的（例如 QQQI 這類月配息 ETF），股息不夠繳貸款時，<strong>缺口直接從投入本金扣除</strong>（等於賣出一小部分標的來補）。「維持年數」選幾年，就逐年扣幾年：選 1 年扣第 1 年、選 2 年扣第 1–2 年，依此類推；本金被扣掉後股息跟著變少，所以每年要補的金額逐年變大。</p>
+        <div class="assump">
+          <span>本息平均攤還（年金法）</span>
+          <span>以年為單位：年股息＝年初本金 × 配息率</span>
+          <span>維持期結束後不再扣本金，缺口自掏腰包</span>
+          <span>標的價格假設不變，未計稅金與匯率</span>
+        </div>
+      </header>
+
+      <div class="grid-main">
+        <!-- ===== Controls ===== -->
+        <div class="card" aria-label="參數調整">
+          <h2>參數調整</h2>
+          <p class="sub">預設情境：信貸 400 萬、10 年期、利率 3%，全額買入年化配息 10% 標的。</p>
+
+          <div class="ctl">
+            <div class="ctl-head">
+              <label for="inLoan">信貸金額（全額投入）</label>
+              <div class="val"><input type="number" id="numLoan" min="50" max="1000" step="10" value="400" /><span class="unit">萬元</span></div>
+            </div>
+            <input type="range" id="inLoan" min="50" max="1000" step="10" value="400" />
+          </div>
+
+          <div class="ctl">
+            <div class="ctl-head">
+              <label for="inRate">信貸年利率</label>
+              <div class="val"><input type="number" id="numRate" min="0.5" max="8" step="0.1" value="3" /><span class="unit">%</span></div>
+            </div>
+            <input type="range" id="inRate" min="0.5" max="8" step="0.1" value="3" />
+            <div class="hint">利率每高 1%，月付金約多 2,000 元上下，每年要補的缺口跟著放大。</div>
+          </div>
+
+          <div class="ctl">
+            <div class="ctl-head">
+              <label for="inTerm">貸款年期</label>
+              <div class="val"><input type="number" id="numTerm" min="3" max="10" step="1" value="10" /><span class="unit">年</span></div>
+            </div>
+            <input type="range" id="inTerm" min="3" max="10" step="1" value="10" />
+          </div>
+
+          <div class="ctl">
+            <div class="ctl-head">
+              <label for="inYield">預估年化配息率</label>
+              <div class="val"><input type="number" id="numYield" min="0" max="20" step="0.5" value="10" /><span class="unit">%</span></div>
+            </div>
+            <input type="range" id="inYield" min="0" max="20" step="0.5" value="10" />
+            <div class="presets" role="group" aria-label="配息率情境">
+              <button type="button" data-yield="6">保守 6%</button>
+              <button type="button" data-yield="8">8%</button>
+              <button type="button" data-yield="10" aria-pressed="true">基準 10%</button>
+              <button type="button" data-yield="12">12%</button>
+              <button type="button" data-yield="14">樂觀 14%</button>
+            </div>
+            <div class="hint">配息率不是保證報酬：高配息標的的配息可能包含本金返還，淨值會波動。建議也用 6–8% 壓力測試一次。</div>
+          </div>
+
+          <div class="ctl">
+            <div class="ctl-head">
+              <label for="inResYears">維持年數（從本金扣除）</label>
+              <div class="val"><input type="number" id="numResYears" min="0" max="10" step="1" value="3" /><span class="unit">年</span></div>
+            </div>
+            <input type="range" id="inResYears" min="0" max="10" step="1" value="3" />
+            <div class="slider-scale"><span>0 年（不扣本金）</span><span id="resScaleMax">10 年（扣滿全期）</span></div>
+            <div class="res-live" id="resLive" aria-live="polite">—</div>
+            <div class="hint">選 1 年＝只扣第 1 年的缺口，選 2 年＝扣第 1、2 年，依此類推。維持期結束後不再扣本金，之後每年的缺口改由自己掏腰包補；選滿貸款年期就是年年從本金扣、完全不用貼現金，但本金縮水最多。</div>
+          </div>
+
+          <div class="ctl">
+            <div class="ctl-head">
+              <label for="inRefiYear">觀察與轉貸時間點</label>
+              <div class="val"><span class="unit">第</span><input type="number" id="numRefiYear" min="1" max="10" step="1" value="5" /><span class="unit">年</span></div>
+            </div>
+            <input type="range" id="inRefiYear" min="1" max="10" step="1" value="5" />
+            <div class="hint">到這一年停下來盤點：還欠多少、本金剩多少、轉貸重置年限能不能把每月缺口壓下來。</div>
+          </div>
+        </div>
+
+        <!-- ===== Summary ===== -->
+        <div class="card" aria-label="試算結果">
+          <h2>試算結果</h2>
+          <p class="sub" id="summaryLine">—</p>
+
+          <div class="kpis">
+            <div class="kpi hero">
+              <div class="k-label" id="kDeductLabel">累計從本金扣除</div>
+              <div class="k-value" id="kDeduct">—</div>
+              <div class="k-note" id="kDeductNote">—</div>
+            </div>
+            <div class="kpi">
+              <div class="k-label" id="kPrincipalLabel">本金剩餘</div>
+              <div class="k-value" id="kPrincipal">—</div>
+              <div class="k-note" id="kPrincipalNote">—</div>
+            </div>
+            <div class="kpi">
+              <div class="k-label">每月還款（本息）</div>
+              <div class="k-value" id="kPayment">—</div>
+              <div class="k-note" id="kPaymentNote">—</div>
+            </div>
+            <div class="kpi">
+              <div class="k-label">每月股息（第 1 年）</div>
+              <div class="k-value" id="kDividend">—</div>
+              <div class="k-note" id="kDividendNote">—</div>
+            </div>
+            <div class="kpi">
+              <div class="k-label">每月淨現金流（第 1 年）</div>
+              <div class="k-value" id="kCashflow">—</div>
+              <div class="k-note" id="kCashflowNote">—</div>
+            </div>
+            <div class="kpi">
+              <div class="k-label">現金流打平配息率</div>
+              <div class="k-value" id="kBreakeven">—</div>
+              <div class="k-note">全額投入時，配息率要達此水準，股息才夠繳還款、完全不用補</div>
+            </div>
+            <div class="kpi">
+              <div class="k-label">期末淨資產（還清後）</div>
+              <div class="k-value" id="kFinalNet">—</div>
+              <div class="k-note" id="kFinalNetNote">—</div>
+            </div>
+          </div>
+
+          <div class="cfbar" aria-label="第 1 年每月股息與還款對比">
+            <div class="row"><span>每月股息（第1年）</span><div class="bar-track"><div class="bar-fill div" id="barDiv"></div></div><span class="amt" id="barDivAmt">—</span></div>
+            <div class="row"><span>每月還款</span><div class="bar-track"><div class="bar-fill pay" id="barPay"></div></div><span class="amt" id="barPayAmt">—</span></div>
+          </div>
+
+          <div class="verdict" id="verdict">—</div>
+
+          <div class="formula" id="mathBox">
+            <strong id="fTitle">怎麼算的</strong>
+            <div class="f-row"><span>每年繳款費用（年還款）</span><span id="fAnnualPay">—</span></div>
+            <div class="f-row"><span id="fDiv1Label">第 1 年股息</span><span id="fDiv1">—</span></div>
+            <div class="f-row"><span>第 1 年需補（繳款費用 − 股息）</span><span id="fGap1">—</span></div>
+            <div class="f-row"><span id="fGapNLabel">維持期最後一年需補</span><span id="fGapN">—</span></div>
+            <div class="f-row"><span id="fCumLabel">累計從本金扣除</span><span id="fCum">—</span></div>
+            <div class="f-row"><span id="fPrincipalLabel">維持期結束本金剩</span><span id="fPrincipal">—</span></div>
+            <div class="f-row"><span>維持期結束後，每年自掏腰包</span><span id="fOutAfter">—</span></div>
+            <div class="f-row"><span>全期自掏腰包總額</span><span id="fOutTotal">—</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== Comparison by maintenance years ===== -->
+      <section class="block card">
+        <h2>不同維持年數，累計從本金扣多少</h2>
+        <p class="sub">維持年數選幾年，就扣幾年：1 年只扣第 1 年的缺口、2 年扣第 1＋2 年，依此類推。因為本金逐年被扣、股息逐年變少，後面每一年要補的金額比前一年大，累計扣除增加得越來越快。點任一列的年數，就會切換到該情境，整頁數字一起重算。</p>
+        <table>
+          <thead>
+            <tr>
+              <th>維持年數</th><th>累計從本金扣除</th><th>最後一年需補</th><th>本金剩餘</th><th>之後每年自掏腰包</th><th>全期自掏腰包</th><th>期末淨資產</th>
+            </tr>
+          </thead>
+          <tbody id="yearsBody"></tbody>
+        </table>
+        <p class="table-note">扣越多年，貼的現金越少（扣滿全期完全不用貼），但本金被吃掉越多、期末淨資產越低；扣越少年，本金保得越完整，代價是維持期結束後每年要自己貼錢。</p>
+      </section>
+
+      <!-- ===== Yearly detail for selected years ===== -->
+      <section class="block card">
+        <h2 id="detailTitle">逐年明細：每年需補多少、從哪裡補</h2>
+        <p class="sub" id="detailSub">—</p>
+        <table>
+          <thead>
+            <tr>
+              <th>年度</th><th>年初本金</th><th>年股息</th><th>本年需補</th><th>每月約補</th><th>補款方式</th><th>年末本金</th><th>累計已扣本金</th><th>淨資產</th>
+            </tr>
+          </thead>
+          <tbody id="detailBody"></tbody>
+        </table>
+        <p class="table-note" id="detailNote">—</p>
+      </section>
+
+      <!-- ===== Chart ===== -->
+      <section class="block card">
+        <h2 id="chartTitle">淨資產累積與貸款餘額</h2>
+        <p class="sub">淨資產 = 本金剩餘 ＋ 結餘現金 − 貸款餘額 − 累計自掏腰包。從本金扣缺口不會讓淨資產立刻變差（等於用資產繳貸款），真正的代價是本金變小、之後股息變少；標的價格若下跌，淨資產還會再直接縮水。</p>
+        <div class="chart-wrap"><svg class="chart" id="chart" viewBox="0 0 720 330" role="img" aria-label="淨資產與貸款餘額走勢圖"></svg></div>
+        <div class="legend">
+          <span><i style="background:var(--accent)"></i>淨資產</span>
+          <span><i style="background:var(--chart-loan)"></i>貸款餘額</span>
+          <span><i style="background:var(--chart-cash)"></i>本金剩餘＋結餘現金</span>
+        </div>
+      </section>
+
+      <!-- ===== Refinance observation ===== -->
+      <section class="block card">
+        <h2 id="refiTitle">觀察點：盤點與轉貸評估</h2>
+        <p class="sub">轉貸＝把剩餘餘額重新貸一筆、年限重置。月付會下降、缺口縮小，代價是總利息增加、還款期拉長，且多半有綁約與開辦費——下面的數字先幫你算「值不值得談」。</p>
+        <div class="refi-grid">
+          <div class="kpi"><div class="k-label">當時貸款餘額（轉貸金額）</div><div class="k-value" id="rBalance">—</div><div class="k-note" id="rBalanceNote">—</div></div>
+          <div class="kpi"><div class="k-label">當時淨資產</div><div class="k-value" id="rNet">—</div><div class="k-note" id="rNetNote">—</div></div>
+          <div class="kpi"><div class="k-label">轉貸後每月還款（重置同年期）</div><div class="k-value" id="rNewPay">—</div><div class="k-note" id="rNewPayNote">—</div></div>
+          <div class="kpi"><div class="k-label">轉貸後每月淨現金流</div><div class="k-value" id="rNewCf">—</div><div class="k-note" id="rNewCfNote">—</div></div>
+        </div>
+        <div class="refi-note" id="refiVerdict">—</div>
+      </section>
+
+      <footer class="notes">
+        <h2>閱讀這份試算前，請先知道</h2>
+        <ul>
+          <li>這是現金流模型，不是投資建議。以年為單位簡化：年股息＝年初本金 × 配息率，缺口在年底一次從本金扣除；實際按月領息、按月扣，數字會略有差異。</li>
+          <li>標的價格假設不變，但實際上 QQQI 這類標的淨值會隨大盤與配息政策波動；價格若下跌 20%，本金剩餘與淨資產會直接少掉當時本金的 20%。</li>
+          <li>高配息率不等於高報酬：部分配息可能來自本金返還（ROC），等於把自己的錢領回來，長期可能侵蝕淨值。</li>
+          <li>未計入：海外配息的稅務（美股 ETF 配息通常預扣 30%，ROC 部分處理方式不同）、匯率波動、賣出標的補缺口的手續費與稅、信貸開辦費與轉貸費用。</li>
+          <li>信貸多有綁約期，提前清償或轉貸可能有違約金；轉貸利率以銀行重新核定為準，本頁以原利率估算。</li>
+        </ul>
+      </footer>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+        var $ = function (id) { return document.getElementById(id); };
+        var fmt = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 0 });
+        function money(n) { return "NT$ " + fmt.format(Math.round(n)); }
+        function moneyShort(n) {
+          var a = Math.abs(n);
+          if (a >= 10000) return (n < 0 ? "−" : "") + "NT$ " + (a / 10000).toFixed(a >= 1000000 ? 0 : 1).replace(/\.0$/, "") + " 萬";
+          return money(n);
+        }
+        function signed(n) { return (n > 0 ? "+" : n < 0 ? "−" : "") + money(Math.abs(n)); }
+
+        var pairs = [
+          ["inLoan", "numLoan"], ["inRate", "numRate"], ["inTerm", "numTerm"],
+          ["inYield", "numYield"], ["inResYears", "numResYears"], ["inRefiYear", "numRefiYear"]
+        ];
+        pairs.forEach(function (p) {
+          var range = $(p[0]), num = $(p[1]);
+          range.addEventListener("input", function () { num.value = range.value; recalc(); });
+          range.addEventListener("change", function () { num.value = range.value; recalc(); });
+          num.addEventListener("input", function () {
+            var v = parseFloat(num.value);
+            if (!isNaN(v)) { range.value = v; recalc(); }
+          });
+          num.addEventListener("change", function () { num.value = range.value; recalc(); });
+        });
+        document.querySelectorAll("[data-yield]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            $("inYield").value = btn.getAttribute("data-yield");
+            $("numYield").value = btn.getAttribute("data-yield");
+            recalc();
+          });
+        });
+
+        function annuityPayment(principal, annualRate, months) {
+          var r = annualRate / 12;
+          if (r <= 0) return principal / months;
+          var f = Math.pow(1 + r, months);
+          return principal * r * f / (f - 1);
+        }
+
+        function recalc() {
+          var L = parseFloat($("inLoan").value) * 10000;
+          var rate = parseFloat($("inRate").value) / 100;
+          var termYears = parseInt($("inTerm").value, 10);
+          var yld = parseFloat($("inYield").value) / 100;
+          var resYears = parseInt($("inResYears").value, 10);
+
+          /* Maintenance years cannot exceed the loan term: keep slider, number box and scale in sync */
+          $("inResYears").max = termYears;
+          $("numResYears").max = termYears;
+          $("inRefiYear").max = termYears;
+          $("numRefiYear").max = termYears;
+          $("resScaleMax").textContent = termYears + " 年（扣滿全期）";
+          if (resYears > termYears) {
+            resYears = termYears;
+            $("inResYears").value = termYears;
+            $("numResYears").value = termYears;
+          }
+          var refiYear = Math.min(parseInt($("inRefiYear").value, 10), termYears);
+          var months = termYears * 12;
+
+          document.querySelectorAll("[data-yield]").forEach(function (btn) {
+            btn.setAttribute("aria-pressed", parseFloat(btn.getAttribute("data-yield")) === parseFloat($("inYield").value) ? "true" : "false");
+          });
+
+          var pmt = annuityPayment(L, rate, months);
+          var annualPay = pmt * 12;
+          var totalInterest = pmt * months - L;
+
+          function loanBalanceAfter(years) {
+            var r = rate / 12, m = years * 12;
+            if (r <= 0) return Math.max(0, L - pmt * m);
+            var f = Math.pow(1 + r, m);
+            return Math.max(0, L * f - pmt * (f - 1) / r);
+          }
+
+          /* --- Core model: deduct the shortfall from invested principal for the
+             first N years (N = maintenance years), exactly N yearly deductions.
+             Select 1 year -> deduct year 1 only; 2 years -> years 1 and 2; and so on.
+             Each year: dividend = principal at start of year x yield;
+             gap = annual payment - dividend.
+             Within the N years the gap is taken out of principal (capped at the
+             remaining principal; any excess is out of pocket).
+             After year N principal is no longer touched and the gap (now based on
+             the shrunken principal) is paid out of pocket.
+             Surplus years never deduct; the surplus accumulates as cash. --- */
+          function scenario(n) {
+            var principal = L, cash = 0, cumDeduct = 0, cumOut = 0, cumDiv = 0;
+            var rows = [];
+            var snap = [{ year: 0, bal: L, holdings: L, net: 0, principal: L }];
+            for (var y = 1; y <= termYears; y++) {
+              var start = principal;
+              var div = start * yld;
+              var gap = annualPay - div;
+              var deduct = 0, out = 0, surplus = 0, method;
+              if (gap > 0) {
+                if (y <= n) {
+                  deduct = Math.min(start, gap);
+                  out = gap - deduct;
+                  method = deduct > 0
+                    ? (out > 0 ? "從本金扣除（本金不足，餘額自掏）" : "從本金扣除")
+                    : "自掏腰包（本金已扣完）";
+                } else {
+                  out = gap;
+                  method = "自掏腰包";
+                }
+              } else {
+                surplus = -gap;
+                cash += surplus;
+                method = "結餘，不扣本金";
+              }
+              principal = start - deduct;
+              cumDeduct += deduct;
+              cumOut += out;
+              cumDiv += div;
+              var bal = loanBalanceAfter(y);
+              var net = principal + cash - bal - cumOut;
+              rows.push({
+                year: y, start: start, div: div, pay: annualPay, gap: gap,
+                deduct: deduct, out: out, surplus: surplus, method: method,
+                end: principal, cumDeduct: cumDeduct, cumOut: cumOut, bal: bal, net: net
+              });
+              snap.push({ year: y, bal: bal, holdings: principal + cash, net: net, principal: principal });
+            }
+            var lastRow = rows[rows.length - 1];
+            var nRow = n > 0 ? rows[n - 1] : null;
+            return {
+              n: n, rows: rows, snap: snap,
+              cumDeduct: cumDeduct, cumOut: cumOut, cumDiv: cumDiv,
+              finalPrincipal: principal, finalCash: cash, finalNet: lastRow.net,
+              principalAtN: nRow ? nRow.end : L,
+              deductAtN: nRow ? nRow.deduct : 0,
+              /* yearly out-of-pocket once the maintenance period ends (0 if it runs to term) */
+              outAfter: n < termYears ? rows[n].out : 0,
+              exhausted: principal <= 0 && cumOut > 0
+            };
+          }
+
+          var sel = scenario(resYears);
+          var row1 = sel.rows[0];
+          var gap1 = row1.gap;
+          var monthlyDiv1 = row1.div / 12;
+          var monthlyCF1 = monthlyDiv1 - pmt;
+
+          /* --- Summary line --- */
+          $("summaryLine").textContent = "信貸 " + moneyShort(L) + " 全額投入、" + termYears + " 年期、利率 " +
+            (rate * 100).toFixed(1) + "%、配息率 " + (yld * 100).toFixed(1) + "%，維持年數 " + resYears +
+            " 年＝前 " + resYears + " 年缺口逐年從本金扣除" +
+            (resYears < termYears ? "，之後自掏腰包。" : "，扣滿全期、不用貼現金。");
+          $("chartTitle").textContent = termYears + " 年淨資產累積與貸款餘額（維持 " + resYears + " 年）";
+
+          /* --- Live readout under the slider: N years = N deductions, listed one by one --- */
+          var live = $("resLive");
+          if (gap1 <= 0) {
+            live.className = "res-live";
+            live.innerHTML = "<strong>維持 " + resYears + " 年：每年需補 NT$ 0，不必扣本金。</strong>每年股息 " +
+              money(row1.div) + " ≥ 每年繳款費用 " + money(annualPay) + "，每年結餘 " + money(-gap1) +
+              "（每月 " + money(-gap1 / 12) + "），本金維持 " + money(L) + " 不變，選幾年都一樣。";
+          } else if (resYears <= 0) {
+            live.className = "res-live";
+            live.innerHTML = "<strong>維持 0 年：不扣本金。</strong>每年股息 " + money(row1.div) +
+              "，每年繳款費用 " + money(annualPay) + "，每年需補 " + money(gap1) + "（每月 " + money(gap1 / 12) +
+              "）全數自掏腰包，" + termYears + " 年共貼 " + money(sel.cumOut) + "，本金保住 " + money(L) + "。";
+          } else {
+            var parts = [];
+            for (var i = 0; i < resYears; i++) {
+              parts.push("第 " + (i + 1) + " 年補 " + money(sel.rows[i].deduct));
+            }
+            live.className = "res-live" + (sel.exhausted ? " bad" : "");
+            live.innerHTML = "<strong>維持 " + resYears + " 年＝從本金扣 " + resYears + " 年：</strong>" +
+              parts.join("＋") + "＝<strong>累計扣除 " + money(sel.cumDeduct) + "</strong>，" +
+              resYears + " 年末本金剩 " + money(sel.principalAtN) + "。" +
+              (resYears < termYears
+                ? "之後不再扣本金，每年自掏腰包 " + money(sel.outAfter) + "（每月 " + money(sel.outAfter / 12) +
+                  "），全期共貼 " + money(sel.cumOut) + "。"
+                : "扣滿全期，完全不用貼現金，貸款還清後本金剩 " + money(sel.finalPrincipal) + "。") +
+              (sel.exhausted ? "注意：本金會在還清前被扣完，之後股息歸零、還款全數自掏腰包。" : "");
+          }
+
+          /* --- KPIs --- */
+          $("kDeductLabel").textContent = "維持 " + resYears + " 年累計從本金扣除";
+          $("kDeduct").textContent = money(sel.cumDeduct);
+          $("kDeductNote").textContent = gap1 <= 0
+            ? "股息夠繳還款，每年需補 NT$ 0"
+            : resYears <= 0
+              ? "不扣本金，缺口每年自掏腰包 " + money(gap1)
+              : "第 1 年補 " + money(sel.rows[0].deduct) + "，逐年變大，第 " + resYears + " 年補 " + money(sel.deductAtN);
+          $("kPrincipalLabel").textContent = resYears > 0 ? "本金剩餘（第 " + resYears + " 年末）" : "本金剩餘（不扣除）";
+          $("kPrincipal").textContent = money(sel.principalAtN);
+          $("kPrincipalNote").textContent = "原投入 " + money(L) + " 的 " + Math.round(sel.principalAtN / L * 100) + "%" +
+            (resYears > 0 && resYears < termYears ? "，之後不再扣" : "");
+          $("kPayment").textContent = money(pmt);
+          $("kPaymentNote").textContent = "年還款 " + money(annualPay) + "｜總利息 " + moneyShort(totalInterest);
+          $("kDividend").textContent = money(monthlyDiv1);
+          $("kDividendNote").textContent = "年股息 " + money(row1.div) +
+            (resYears > 0 && gap1 > 0
+              ? "；本金扣到剩 " + moneyShort(sel.principalAtN) + " 後，每月股息降為 " + money(sel.principalAtN * yld / 12)
+              : "（以投入本金計算）");
+          $("kCashflow").textContent = signed(monthlyCF1);
+          $("kCashflow").className = "k-value " + (monthlyCF1 < 0 ? "neg" : "pos");
+          $("kCashflowNote").textContent = monthlyCF1 < 0
+            ? "第 1 年每月缺口 " + money(-monthlyCF1) + "（每年 " + money(gap1) + "）" +
+              (resYears >= 1 ? "，由本金扣除" : "，自掏腰包")
+            : "股息大於還款，每月結餘 " + money(monthlyCF1);
+          $("kBreakeven").textContent = (annualPay / L * 100).toFixed(2) + "%";
+          $("kFinalNet").textContent = moneyShort(sel.finalNet);
+          $("kFinalNet").className = "k-value " + (sel.finalNet < 0 ? "neg" : "pos");
+          $("kFinalNetNote").textContent = "總股息 " + moneyShort(sel.cumDiv) + " − 總利息 " + moneyShort(totalInterest) +
+            (sel.cumOut > 0 ? "｜期間自掏腰包共 " + moneyShort(sel.cumOut) : "｜完全不用貼現金");
+
+          /* bars (year 1) */
+          var maxBar = Math.max(pmt, monthlyDiv1, 1);
+          $("barDiv").style.width = (monthlyDiv1 / maxBar * 100) + "%";
+          $("barPay").style.width = (pmt / maxBar * 100) + "%";
+          $("barDivAmt").textContent = money(monthlyDiv1);
+          $("barPayAmt").textContent = money(pmt);
+
+          /* verdict */
+          var v = $("verdict");
+          if (gap1 <= 0) {
+            v.className = "verdict good";
+            v.innerHTML = "<strong>股息夠繳貸款，不必動本金。</strong>每年股息 " + money(row1.div) +
+              "，每年繳款費用 " + money(annualPay) + "，每年結餘 " + money(-gap1) +
+              "。維持年數選幾年都不影響結果；但配息率若下修到打平水準以下，缺口就會出現，建議用保守配息率再跑一次。";
+          } else if (resYears <= 0) {
+            v.className = "verdict warn";
+            v.innerHTML = "<strong>不扣本金，每年自掏腰包 " + money(gap1) + "（每月 " + money(gap1 / 12) + "）。</strong>" +
+              termYears + " 年共貼 " + money(sel.cumOut) + "，本金完整保住 " + money(L) +
+              "，期末淨資產 " + money(sel.finalNet) + "。把維持年數往上拉，就能看到改從本金扣 1 年、2 年…各要扣多少、少貼多少現金。";
+          } else {
+            v.className = "verdict warn";
+            v.innerHTML = "<strong>維持 " + resYears + " 年＝前 " + resYears + " 年缺口從本金扣，累計扣 " + money(sel.cumDeduct) + "。</strong>" +
+              "每年要補的金額逐年變大（第 1 年 " + money(sel.rows[0].deduct) + " → 第 " + resYears + " 年 " + money(sel.deductAtN) +
+              "），因為本金被扣、股息跟著變少。" + resYears + " 年末本金剩 " + money(sel.principalAtN) + "。" +
+              (resYears < termYears
+                ? "之後每年自掏腰包 " + money(sel.outAfter) + "（每月 " + money(sel.outAfter / 12) + "），全期共貼 " + money(sel.cumOut) + "。"
+                : "全期完全不用貼現金。") +
+              "期末淨資產 " + money(sel.finalNet) + "。";
+          }
+
+          /* math box */
+          $("fTitle").textContent = "怎麼算的（維持 " + resYears + " 年＝扣 " + resYears + " 年）";
+          $("fAnnualPay").textContent = money(annualPay) + " / 年（每月 " + money(pmt) + "）";
+          $("fDiv1Label").textContent = "第 1 年股息（年初本金 " + money(L) + " × " + (yld * 100).toFixed(1) + "%）";
+          $("fDiv1").textContent = money(row1.div) + " / 年";
+          $("fGap1").textContent = gap1 > 0
+            ? money(gap1) + " / 年（每月 " + money(gap1 / 12) + "）"
+            : "無缺口，每年結餘 " + money(-gap1);
+          $("fGapNLabel").textContent = resYears > 0 ? "第 " + resYears + " 年需補（維持期最後一年）" : "維持期最後一年需補";
+          $("fGapN").textContent = resYears > 0
+            ? money(Math.max(0, sel.rows[resYears - 1].gap)) + " / 年（每月 " + money(Math.max(0, sel.rows[resYears - 1].gap) / 12) + "）"
+            : "—（維持 0 年，不扣本金）";
+          $("fCumLabel").textContent = resYears > 0
+            ? "累計從本金扣除（第 1＋…＋第 " + resYears + " 年）"
+            : "累計從本金扣除";
+          $("fCum").textContent = money(sel.cumDeduct);
+          $("fPrincipalLabel").textContent = resYears > 0 ? "第 " + resYears + " 年末本金剩" : "本金剩（不扣除）";
+          $("fPrincipal").textContent = money(sel.principalAtN);
+          $("fOutAfter").textContent = resYears < termYears
+            ? money(sel.outAfter) + " / 年（每月 " + money(sel.outAfter / 12) + "）"
+            : "NT$ 0（扣滿全期）";
+          $("fOutTotal").textContent = money(sel.cumOut);
+
+          /* --- Comparison table: every maintenance-year count --- */
+          var yBody = $("yearsBody");
+          yBody.innerHTML = "";
+          for (var n = 0; n <= termYears; n++) {
+            var sc = scenario(n);
+            var tr = document.createElement("tr");
+            if (n === resYears) tr.className = "mark";
+            var cells = [
+              ["維持年數", null],
+              ["累計從本金扣除", money(sc.cumDeduct)],
+              ["最後一年需補", n > 0 ? money(Math.max(0, sc.rows[n - 1].gap)) : "—"],
+              ["本金剩餘", money(sc.principalAtN)],
+              ["之後每年自掏腰包", n < termYears ? money(sc.outAfter) : "NT$ 0"],
+              ["全期自掏腰包", money(sc.cumOut)],
+              ["期末淨資產", money(sc.finalNet)]
+            ];
+            cells.forEach(function (c, idx) {
+              var td = document.createElement("td");
+              td.setAttribute("data-label", c[0]);
+              if (idx === 0) {
+                var btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "year-btn";
+                btn.textContent = n + " 年" + (n === resYears ? "（目前選擇）" : "");
+                btn.setAttribute("aria-label", "切換維持年數為 " + n + " 年，從本金扣 " + n + " 年");
+                (function (y) {
+                  btn.addEventListener("click", function () {
+                    $("inResYears").value = y;
+                    $("numResYears").value = y;
+                    recalc();
+                  });
+                })(n);
+                td.appendChild(btn);
+              } else {
+                td.textContent = c[1];
+                if (idx === 1 && sc.cumDeduct > 0) td.className = "negcell";
+              }
+              tr.appendChild(td);
+            });
+            yBody.appendChild(tr);
+          }
+
+          /* --- Yearly detail for the selected maintenance years --- */
+          $("detailTitle").textContent = "逐年明細：維持 " + resYears + " 年，每年需補多少、從哪裡補";
+          $("detailSub").textContent = resYears > 0
+            ? "前 " + resYears + " 年的缺口逐年從本金扣除（標示列為維持期最後一年），之後不再扣本金、缺口自掏腰包。每年繳款費用固定 " + money(annualPay) + "。"
+            : "維持 0 年不扣本金，每年缺口全數自掏腰包。每年繳款費用固定 " + money(annualPay) + "。";
+          var dBody = $("detailBody");
+          dBody.innerHTML = "";
+          sel.rows.forEach(function (row) {
+            var tr = document.createElement("tr");
+            if (row.year === resYears && resYears > 0) tr.className = "mark";
+            else if (row.deduct > 0) tr.className = "deduct";
+            var need = Math.max(0, row.gap);
+            var cells = [
+              ["年度", "第 " + row.year + " 年" + (row.year === resYears && resYears > 0 ? "（維持期最後一年）" : "")],
+              ["年初本金", money(row.start)],
+              ["年股息", money(row.div)],
+              ["本年需補", need > 0 ? money(need) : "NT$ 0" + (row.surplus > 0 ? "（結餘 " + money(row.surplus) + "）" : "")],
+              ["每月約補", need > 0 ? money(need / 12) : "NT$ 0"],
+              ["補款方式", row.method],
+              ["年末本金", money(row.end)],
+              ["累計已扣本金", money(row.cumDeduct)],
+              ["淨資產", money(row.net)]
+            ];
+            cells.forEach(function (c, idx) {
+              var td = document.createElement("td");
+              td.setAttribute("data-label", c[0]);
+              td.textContent = c[1];
+              if (idx === 3 && need > 0) td.className = "negcell";
+              tr.appendChild(td);
+            });
+            dBody.appendChild(tr);
+          });
+          $("detailNote").textContent = "算法：年股息＝年初本金 × 配息率 " + (yld * 100).toFixed(1) +
+            "%，本年需補＝每年繳款費用 " + money(annualPay) + " − 年股息。維持期內（前 " + resYears +
+            " 年）需補金額從本金扣除，本金變少、下一年股息變少、需補金額逐年變大；維持期結束後本金固定在 " +
+            money(sel.principalAtN) + "，每年需補固定為 " + (resYears < termYears ? money(sel.outAfter) + " 自掏腰包。" : "NT$ 0。");
+
+          /* --- Refinance snapshot --- */
+          var snap = sel.snap;
+          var s = snap[refiYear] || snap[snap.length - 1];
+          var divAtRefi = s.principal * yld / 12;
+          $("refiTitle").textContent = "第 " + refiYear + " 年觀察點：盤點與轉貸評估";
+          $("rBalance").textContent = moneyShort(s.bal);
+          $("rBalanceNote").textContent = "剩餘年期 " + (termYears - refiYear) + " 年｜當時本金剩 " + moneyShort(s.principal);
+          $("rNet").textContent = moneyShort(s.net);
+          $("rNet").className = "k-value " + (s.net < 0 ? "neg" : "pos");
+          $("rNetNote").textContent = "累計已扣本金 " + moneyShort(sel.rows[refiYear - 1].cumDeduct) +
+            (sel.rows[refiYear - 1].cumOut > 0 ? "｜已自掏腰包 " + moneyShort(sel.rows[refiYear - 1].cumOut) : "");
+          var newPmt = s.bal > 0 ? annuityPayment(s.bal, rate, termYears * 12) : 0;
+          var newCF = divAtRefi - newPmt;
+          var cfAtRefi = divAtRefi - pmt;
+          $("rNewPay").textContent = s.bal > 0 ? money(newPmt) : "—";
+          $("rNewPayNote").textContent = s.bal > 0 ? "比目前月付少 " + money(pmt - newPmt) : "貸款已還清";
+          $("rNewCf").textContent = s.bal > 0 ? signed(newCF) : "—";
+          $("rNewCf").className = "k-value " + (newCF < 0 ? "neg" : "pos");
+          $("rNewCfNote").textContent = s.bal <= 0 ? "—"
+            : newCF >= 0 ? "轉貸後股息夠繳還款，不必再補"
+            : "轉貸後每月缺口縮小為 " + money(-newCF);
+          var rv = $("refiVerdict");
+          if (s.bal <= 0) {
+            rv.textContent = "觀察點已在貸款還清之後，沒有轉貸的必要。當時本金剩 " + money(s.principal) + "，淨資產 " + money(s.net) + "。";
+          } else if (newCF >= 0 && cfAtRefi < 0) {
+            rv.innerHTML = "<strong>轉貸能讓股息夠繳還款。</strong>第 " + refiYear + " 年把餘額 " + money(s.bal) +
+              " 重置為 " + termYears + " 年期，月付從 " + money(pmt) + " 降到 " + money(newPmt) +
+              "，以當時本金 " + money(s.principal) + " 的每月股息 " + money(divAtRefi) +
+              " 就能 cover，不必再從本金扣或貼現金。代價：還款期重新起算、總利息增加，且要計入開辦費與可能的綁約違約金。";
+          } else if (cfAtRefi < 0) {
+            rv.innerHTML = "<strong>轉貸只能縮小缺口，不能消除。</strong>月付可由 " + money(pmt) + " 降到 " + money(newPmt) +
+              "，每月少補 " + money(pmt - newPmt) + "，但總利息會增加" +
+              (refiYear < resYears ? "；而且維持期還沒結束，本金還在逐年被扣、股息還會再變少" : "") +
+              "。轉貸前先用保守配息率重跑一次。";
+          } else {
+            rv.innerHTML = "<strong>當時股息已夠繳還款，轉貸誘因低。</strong>除非屆時利率明顯低於 " + (rate * 100).toFixed(1) +
+              "%，否則重置年限只是拉長還款期、多付利息。第 " + refiYear + " 年淨資產已有 " + money(s.net) + "，可以評估部分提前還款或加碼投入。";
+          }
+
+          drawChart(snap, refiYear, resYears);
+        }
+
+        function drawChart(snap, refiYear, resYears) {
+          var svg = $("chart");
+          var NS = "http://www.w3.org/2000/svg";
+          /* Build the chart with createElementNS and plain hex paint attributes.
+             Do NOT use svg.innerHTML and do NOT rely on CSS classes / var(--…)
+             for SVG paint: some mobile WebKit browsers parse innerHTML children
+             of an <svg> as HTML elements (or drop var() paint), so the whole
+             chart — lines, grid and axis text — renders blank there while
+             looking fine in desktop Chrome. DOM-created SVG nodes with explicit
+             stroke/fill attributes render everywhere. */
+          while (svg.firstChild) svg.removeChild(svg.firstChild);
+          svg.setAttribute("viewBox", "0 0 720 330");
+          svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+
+          var cs = null;
+          try { cs = window.getComputedStyle(document.documentElement); } catch (e) { cs = null; }
+          function cssVar(name, fallback) {
+            try {
+              var v = cs ? cs.getPropertyValue(name) : "";
+              v = (v || "").replace(/^\s+|\s+$/g, "");
+              return v || fallback;
+            } catch (e) { return fallback; }
+          }
+          var colNet = cssVar("--accent", "#0b7261");
+          var colLoan = cssVar("--chart-loan", "#b3372f");
+          var colHold = cssVar("--chart-cash", "#a85b12");
+          var colGrid = cssVar("--line", "#d5dedb");
+          var colAxis = cssVar("--muted", "#5a6d67");
+          var colSurface = cssVar("--surface", "#ffffff");
+          var colWarn = cssVar("--warn", "#a85b12");
+
+          var W = 720, H = 330, padL = 64, padR = 14, padT = 16, padB = 34;
+          var iw = W - padL - padR, ih = H - padT - padB;
+          var maxV = 0, minV = 0;
+          snap.forEach(function (s) {
+            maxV = Math.max(maxV, s.bal, s.net, s.holdings);
+            minV = Math.min(minV, s.net);
+          });
+          var span = maxV - minV || 1;
+          maxV += span * 0.08; minV -= span * 0.05; span = maxV - minV;
+          var n = snap.length - 1;
+          function X(i) { return padL + iw * i / n; }
+          function Y(v) { return padT + ih * (1 - (v - minV) / span); }
+          function pts(key) { return snap.map(function (s, i) { return X(i).toFixed(1) + "," + Y(s[key]).toFixed(1); }).join(" "); }
+          function wan(v) { return Math.round(v / 10000) + "萬"; }
+          function add(name, attrs, text) {
+            var node = document.createElementNS(NS, name);
+            for (var k in attrs) {
+              if (Object.prototype.hasOwnProperty.call(attrs, k)) node.setAttribute(k, attrs[k]);
+            }
+            if (text != null) node.textContent = text;
+            svg.appendChild(node);
+            return node;
+          }
+
+          for (var g = 0; g <= 4; g++) {
+            var gv = minV + span * g / 4, gy = Y(gv);
+            add("line", { x1: padL, y1: gy, x2: W - padR, y2: gy, stroke: colGrid, "stroke-width": 1 });
+            add("text", { x: padL - 8, y: gy + 4, "text-anchor": "end", "font-size": 11, fill: colAxis }, wan(gv));
+          }
+          if (minV < 0) {
+            add("line", { x1: padL, y1: Y(0), x2: W - padR, y2: Y(0), stroke: colAxis, "stroke-width": 1, "stroke-dasharray": "4 3" });
+          }
+          if (resYears >= 1 && resYears < n) {
+            add("line", { x1: X(resYears), y1: padT, x2: X(resYears), y2: H - padB, stroke: colNet, "stroke-width": 1.5, "stroke-dasharray": "2 4" });
+            add("text", { x: X(resYears), y: padT - 3, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: colNet }, "扣滿" + resYears + "年");
+          }
+          if (refiYear >= 1 && refiYear <= n && refiYear !== resYears) {
+            add("line", { x1: X(refiYear), y1: padT, x2: X(refiYear), y2: H - padB, stroke: colWarn, "stroke-width": 1.5, "stroke-dasharray": "5 4" });
+            add("text", { x: X(refiYear), y: padT - 3, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: colWarn }, "第" + refiYear + "年觀察");
+          }
+          var area = "M" + X(0) + "," + Y(snap[0].net) + " " + snap.map(function (s, i) { return "L" + X(i) + "," + Y(s.net); }).join(" ") +
+            " L" + X(n) + "," + Y(Math.max(0, minV)) + " L" + X(0) + "," + Y(Math.max(0, minV)) + " Z";
+          add("path", { d: area, fill: colNet, opacity: 0.13, stroke: "none" });
+          add("polyline", { points: pts("bal"), fill: "none", stroke: colLoan, "stroke-width": 2.5, "stroke-linejoin": "round", "stroke-linecap": "round" });
+          add("polyline", { points: pts("holdings"), fill: "none", stroke: colHold, "stroke-width": 2, "stroke-dasharray": "6 4", "stroke-linejoin": "round", "stroke-linecap": "round" });
+          add("polyline", { points: pts("net"), fill: "none", stroke: colNet, "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round" });
+          snap.forEach(function (s, i) {
+            add("circle", { cx: X(i), cy: Y(s.bal), r: 3, fill: colLoan, stroke: colSurface, "stroke-width": 1.5 });
+            add("circle", { cx: X(i), cy: Y(s.holdings), r: 3, fill: colHold, stroke: colSurface, "stroke-width": 1.5 });
+            add("circle", { cx: X(i), cy: Y(s.net), r: 3.5, fill: colNet, stroke: colSurface, "stroke-width": 1.5 });
+          });
+          var last = snap[n];
+          add("text", { x: X(n) - 2, y: Y(last.holdings) - 9, "text-anchor": "end", "font-size": 12, "font-weight": 700, fill: colHold }, "本金剩餘 " + wan(last.holdings));
+          add("text", { x: X(n) - 2, y: Y(last.net) - 9, "text-anchor": "end", "font-size": 12, "font-weight": 700, fill: colNet }, "淨資產 " + wan(last.net));
+          for (var i = 0; i <= n; i++) {
+            add("text", { x: X(i), y: H - padB + 20, "text-anchor": "middle", "font-size": 11, fill: colAxis }, i + "年");
+          }
+        }
+
+        /* Repaint with the other palette if the system theme flips mid-session */
+        try {
+          var mq = window.matchMedia("(prefers-color-scheme: dark)");
+          if (mq && mq.addEventListener) mq.addEventListener("change", recalc);
+          else if (mq && mq.addListener) mq.addListener(recalc);
+        } catch (e) { /* theme listener is best-effort only */ }
+
+        recalc();
+      })();
+    </script>
+  </body>
+</html>
